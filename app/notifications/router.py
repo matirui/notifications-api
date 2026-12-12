@@ -42,7 +42,7 @@ async def edit_notif(
     return await service.update_notif(db, current_user, notif_id, notif_update)
 
 
-@router.delete("/{notif_id}")
+@router.delete("/{notif_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_notification(
         notif_id: int,
         current_user: CurrentUser,
