@@ -17,7 +17,7 @@ async def get_by_id(db: AsyncSession, notif_id: int) -> Notification | None:
 
 async def get_notifs(db: AsyncSession, user: CurrentUser):
     # TODO: add pagination
-    result = await db.execute(select(Notification).where(Notification.user_id == user.id))
+    result = await db.scalars(select(Notification).where(Notification.user_id == user.id))
     return result.all()
 
 async def create(db: AsyncSession, user: CurrentUser, data: NotificationCreate) -> Notification:
