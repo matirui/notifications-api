@@ -22,7 +22,6 @@ class NotificationResponse(NotificationBase):
 
     id: int
     user_id: int
-    user: UserPublic
     date_created: datetime
     date_sent: datetime | None
     error: str | None
