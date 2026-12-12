@@ -10,5 +10,17 @@ class Settings(BaseSettings):
     secret_key: SecretStr
     algorith: str = "HS256"
     access_token_expire_minutes: int = 30
+    password_min_length: int = 8
+
+    reset_token_expire_minutes: int = 60
+
+    mail_server: str = "localhost"
+    mail_port: int = 587
+    mail_username: str = ""
+    mail_password: SecretStr = SecretStr("")
+    mail_from: str = "from@example.com"
+    mail_use_tls: bool = True
+
+    frontend_url: str = "http://localhost:8080"
 
 settings = Settings() # type: ignore

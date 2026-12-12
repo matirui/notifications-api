@@ -2,11 +2,10 @@ from datetime import datetime, UTC
 
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy import Integer, String, Text, ForeignKey, DateTime
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column
 
 from db import Base
 from notifications.squemas import Channel
-from users.models import User
 
 
 class Notification(Base):
@@ -32,5 +31,4 @@ class Notification(Base):
         DateTime(timezone=True),
         default=lambda: datetime.now(UTC),
     )
-    user: Mapped[User] = relationship(back_populates="users")  # TODO: look up
     error: Mapped[str] = mapped_column(String(100))

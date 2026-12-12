@@ -1,3 +1,5 @@
+import hashlib
+import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
@@ -11,7 +13,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from db import get_db
 from settings import settings
 from users.exceptions import UserNotFound, InvalidToken
-from users.schemas import UserPrivate
 from users.models import User
 
 password_hash = PasswordHash.recommended()
@@ -26,6 +27,12 @@ def hash_password(pw: str) -> str:
 def verify_password(plain_pw: str, hashed_pw: str) -> bool:
     return password_hash.verify(plain_pw, hashed_pw)
 
+def generate_reset_token() -> str:
+    return secrets.token_urlsafe(32)
+
+def hash_reset_token(token: str) -> str:
+    # Hashed with sha256, token is already random
+    return hashlib.sha256(token.encode()).hexdigest()
 
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
     """Create a JWT access token"""

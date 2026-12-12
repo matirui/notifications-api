@@ -1,11 +1,12 @@
 from datetime import timedelta
 
-from sqlalchemy import select, func
+from sqlalchemy import select, func, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from auth import hash_password, verify_password, create_access_token
 from settings import settings
 from users.exceptions import EmailTaken, UserNameTaken, LoginFailed
+from users.models import PasswordResetToken
 from users.models import User
 from users.schemas import UserCreate, Token, UserUpdate
 
@@ -18,9 +19,11 @@ async def get_by_email(db: AsyncSession, email: str) -> User | None:
     result = await db.execute(select(User).where(func.lower(User.email) == email.lower()))
     return result.scalar_one_or_none()
 
+
 async def get_by_username(db: AsyncSession, username: str) -> User | None:
     result = await db.execute(select(User).where(func.lower(User.username) == username.lower()))
     return result.scalar_one_or_none()
+
 
 async def create(db: AsyncSession, data: UserCreate) -> User:
     if await get_by_email(db, data.email):
@@ -64,3 +67,7 @@ async def update_user(db: AsyncSession, user: User, user_update: UserUpdate):
     await db.commit()
     await db.refresh(user)
     return user
+
+
+async def delete_user_reset_tokens(db: AsyncSession, user: User):
+    await db.execute(delete(PasswordResetToken).where(PasswordResetToken.user_id == user.id))

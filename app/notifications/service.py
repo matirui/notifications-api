@@ -56,7 +56,7 @@ async def delete_notif(db: AsyncSession, user: CurrentUser, notif_id: int):
     await db.commit()
 
 
-async def validate_user(db: AsyncSession, notif_id: int, user: User) -> Notification | None:
+async def validate_user(db: AsyncSession, notif_id: int, user: User) -> Notification:
     notif = await get_by_id(db, notif_id)
     if not notif:
         raise NotificationNotFound()

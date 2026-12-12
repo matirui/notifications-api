@@ -1,5 +1,7 @@
 from pydantic import BaseModel, Field, EmailStr, ConfigDict
 
+from settings import settings
+
 
 class UserBase(BaseModel):
     username: str = Field(min_length=3, max_length=50)
@@ -7,7 +9,7 @@ class UserBase(BaseModel):
 
 
 class UserCreate(UserBase):
-    password: str = Field(min_length=8)
+    password: str = Field(min_length=settings.password_min_length)
     pass
 
 
@@ -28,3 +30,14 @@ class UserPrivate(UserPublic):
 class Token(BaseModel):
     access_token: str
     token_type: str
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr = Field(max_length=120)
+
+class ResetPasswordRequest(BaseModel):
+    token: str
+    new_password: str = Field(min_length=settings.password_min_length)
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str = Field(min_length=settings.password_min_length)
