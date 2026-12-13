@@ -23,4 +23,8 @@ class Settings(BaseSettings):
 
     frontend_url: str = "http://localhost:8080"
 
+    twilio_account_sid: str
+    twilio_auth_token: SecretStr
+    twilio_from_number: str
+
 settings = Settings() # type: ignore
