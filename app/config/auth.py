@@ -10,8 +10,8 @@ from pwdlib import PasswordHash
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db import get_db
-from settings import settings
+from config.db import get_db
+from config.settings import settings
 from users.exceptions import UserNotFound, InvalidToken
 from users.models import User
 

@@ -1,33 +1,107 @@
 from datetime import datetime
-from enum import StrEnum
+from typing import Annotated, Union, Literal
 
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import Field, ConfigDict, BaseModel, EmailStr
+from pydantic_extra_types.phone_numbers import PhoneNumber, PhoneNumberValidator
 
-from users.schemas import UserPublic
+from notifications.models import Status, Channel
+
+PhoneNumberAR = Annotated[
+    Union[str, PhoneNumber],
+    PhoneNumberValidator(
+        default_region="AR",
+        supported_regions=["AR"],
+        number_format="E164",
+    ),
+]
 
 
-class NotificationBase(BaseModel):
-    title: str = Field(max_length=120)
-    content: str
-    channel: Channel
+class EmailPayload(BaseModel):
+    subject: str
+    plain_text: str
+    template_id: str | None = None
 
-class NotificationCreate(NotificationBase):
-    pass
 
-class NotificationUpdate(NotificationBase):
-    pass
+class SMSPayload(BaseModel):
+    text: str = Field(max_length=160)
 
-class NotificationResponse(NotificationBase):
+
+class PushPayload(BaseModel):
+    device_id: str
+    data: dict
+
+
+class EmailNotification(BaseModel):
+    recipient: EmailStr
+    channel: Literal["email"]
+    payload: EmailPayload
+
+
+class SMSNotification(BaseModel):
+    recipient: PhoneNumberAR
+    channel: Literal["sms"]
+    payload: SMSPayload
+
+
+class PushNotification(BaseModel):
+    recipient: str
+    channel: Literal["push"]
+    payload: PushPayload
+
+
+NotificationCreate = Annotated[
+    Union[EmailNotification, SMSNotification, PushNotification],
+    Field(discriminator="channel")
+]
+
+
+class EmailPayloadUpdate(BaseModel):
+    subject: str | None = None
+    plain_text: str | None = None
+    template_id: str | None = None
+
+
+class SMSPayloadUpdate(BaseModel):
+    text: str | None = Field(None, max_length=160)
+
+
+class PushPayloadUpdate(BaseModel):
+    device_id: str | None = None
+    data: dict | None = None
+
+
+class EmailNotificationUpdate(BaseModel):
+    recipient: EmailStr | None = None
+    channel: Literal["email"]
+    payload: EmailPayloadUpdate | None = None
+
+
+class SMSNotificationUpdate(BaseModel):
+    recipient: PhoneNumberAR | None = None
+    channel: Literal["sms"]
+    payload: SMSPayloadUpdate | None = None
+
+
+class PushNotificationUpdate(BaseModel):
+    recipient: str | None = None
+    channel: Literal["push"]
+    payload: PushPayloadUpdate | None = None
+
+
+NotificationUpdate = Annotated[
+    Union[EmailNotificationUpdate, SMSNotificationUpdate, PushNotificationUpdate],
+    Field(discriminator="channel")
+]
+
+
+class NotificationResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
     user_id: int
+    channel: Channel
+    status: Status
     date_created: datetime
     date_sent: datetime | None
-    error: str | None
-
-
-class Channel(StrEnum):
-    EMAIL = "email"
-    SMS = "sms"
-    PUSH_NOTIF = "push"
+    last_error: str | None
+    payload: dict

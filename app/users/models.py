@@ -3,7 +3,7 @@ from datetime import datetime, UTC
 from sqlalchemy import Integer, String, ForeignKey, DateTime
 from sqlalchemy.orm import Mapped, mapped_column
 
-from db import Base
+from config.db import Base
 
 
 class User(Base):

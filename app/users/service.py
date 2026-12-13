@@ -3,8 +3,8 @@ from datetime import timedelta
 from sqlalchemy import select, func, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from auth import hash_password, verify_password, create_access_token
-from settings import settings
+from config.auth import hash_password, verify_password, create_access_token
+from config.settings import settings
 from users.exceptions import EmailTaken, UserNameTaken, LoginFailed
 from users.models import PasswordResetToken
 from users.models import User

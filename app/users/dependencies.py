@@ -4,7 +4,7 @@ from fastapi.params import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from users import service
-from db import get_db
+from config.db import get_db
 from users.exceptions import UserNotFound
 
 

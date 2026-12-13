@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field, EmailStr, ConfigDict
 
-from settings import settings
+from config.settings import settings
 
 
 class UserBase(BaseModel):

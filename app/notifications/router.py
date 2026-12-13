@@ -1,11 +1,11 @@
 from typing import Annotated
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, status, BackgroundTasks
 from fastapi.params import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from auth import CurrentUser
-from db import get_db
+from config.auth import CurrentUser
+from config.db import get_db
 from notifications import service
 from notifications.squemas import NotificationResponse, NotificationCreate, NotificationUpdate
 
@@ -27,9 +27,10 @@ async def get_notifs(
 async def create_notif(
         current_user: CurrentUser,
         notif: NotificationCreate,
-        db: Annotated[AsyncSession, Depends(get_db)]
+        db: Annotated[AsyncSession, Depends(get_db)],
+        tasks: BackgroundTasks,
 ):
-    return await service.create(db, current_user, notif)
+    return await service.create(db, current_user, notif, tasks)
 
 
 @router.patch("/{notif_id}", response_model=NotificationResponse)

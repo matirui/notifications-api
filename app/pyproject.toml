@@ -10,6 +10,7 @@ dependencies = [
     "greenlet>=3.5.6",
     "pwdlib[argon2]>=0.4.2",
     "pydantic>=2.14.4",
+    "pydantic-extra-types[phonenumbers]>=2.11.1",
     "pydantic-settings>=2.16.4",
     "pyjwt>=2.15.1",
     "sqlalchemy>=2.1.10",

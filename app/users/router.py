@@ -8,12 +8,12 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from auth import CurrentUser, generate_reset_token, hash_reset_token, hash_password, verify_password
-from db import get_db
+from config.auth import CurrentUser, generate_reset_token, hash_reset_token, hash_password, verify_password
+from config.db import get_db
 from mail_utils import send_forgot_password_email
 from users.models import PasswordResetToken
 from schemas import ForgotPasswordRequest, ResetPasswordRequest, ChangePasswordRequest
-from settings import settings
+from config.settings import settings
 from users import service
 from users.exceptions import InvalidToken
 from users.schemas import UserCreate, UserPrivate, Token, UserUpdate

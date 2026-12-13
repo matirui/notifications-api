@@ -2,7 +2,7 @@ from email.message import EmailMessage
 
 import aiosmtplib
 
-from settings import settings
+from config.settings import settings
 
 
 async def send_email(
