@@ -58,11 +58,11 @@ async def login_token(db: AsyncSession, username: str, password: str) -> Token:
 async def update_user(db: AsyncSession, user: User, user_update: UserUpdate):
     if user_update.username and user.username.lower() != user_update.username.lower():
         if await get_by_username(db, user_update.username):
-            return UserNameTaken()
+            raise UserNameTaken()
         user.username = user_update.username
     if user_update.email and user.email.lower() != user_update.email.lower():
         if await get_by_email(db, user_update.email):
-            return EmailTaken()
+            raise EmailTaken()
         user.email = user_update.email
     await db.commit()
     await db.refresh(user)

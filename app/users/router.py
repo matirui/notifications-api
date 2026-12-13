@@ -12,7 +12,7 @@ from config.auth import CurrentUser, generate_reset_token, hash_reset_token, has
 from config.db import get_db
 from mail_utils import send_forgot_password_email
 from users.models import PasswordResetToken
-from schemas import ForgotPasswordRequest, ResetPasswordRequest, ChangePasswordRequest
+from users.schemas import ForgotPasswordRequest, ResetPasswordRequest, ChangePasswordRequest
 from config.settings import settings
 from users import service
 from users.exceptions import InvalidToken
@@ -112,7 +112,7 @@ async def change_password(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Current password is incorrect"
         )
-    current_user.password_hash = hash_password(req.current_password)
+    current_user.password_hash = hash_password(req.new_password)
     await service.delete_user_reset_tokens(db, current_user)
     await db.commit()
     return {
