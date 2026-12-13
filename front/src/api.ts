@@ -67,3 +67,30 @@ export function getNotifications() {
 export function createNotification(body: NotificationCreate) {
     return request<Notification>(BASE, {method: "POST", body: JSON.stringify(body)});
 }
+
+// Endpoints públicos: sin token, y un 401 acá es un error de negocio (token de reset inválido), no sesión vencida
+async function publicPost<T>(url: string, body: unknown): Promise<T> {
+    const res = await fetch(url, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+        throw new Error(await errorMessage(res));
+    }
+    return res.json();
+}
+
+type Message = { message: string };
+
+export function registerUser(body: { username: string; email: string; password: string }) {
+    return publicPost<{ id: number; username: string; email: string }>("/api/v1/users", body);
+}
+
+export function forgotPassword(email: string) {
+    return publicPost<Message>("/api/v1/users/forgot-password", {email});
+}
+
+export function resetPassword(token: string, new_password: string) {
+    return publicPost<Message>("/api/v1/users/reset-password", {token, new_password});
+}

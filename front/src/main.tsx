@@ -6,6 +6,8 @@ import Login from "./Login.tsx";
 import ProtectedRoute from "./ProtectedRoute.tsx";
 import Home from "./Home.tsx";
 import Register from "./Register.tsx";
+import ForgotPassword from "./ForgotPassword.tsx";
+import ResetPassword from "./ResetPassword.tsx";
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>
@@ -13,6 +15,8 @@ createRoot(document.getElementById('root')!).render(
             <Routes>
                 <Route path="/login" element={<Login/>}/>
                 <Route path="/register" element={<Register/>}/>
+                <Route path="/forgot-password" element={<ForgotPassword/>}/>
+                <Route path="/reset-password" element={<ResetPassword/>}/>
                 <Route element={<ProtectedRoute/>}>
                     <Route path="/" element={<Home/>}/>
                 </Route>

@@ -1,5 +1,5 @@
 import {type SubmitEvent, useState} from "react";
-import {type Location, useLocation, useNavigate} from "react-router";
+import {Link, type Location, useLocation, useNavigate} from "react-router";
 import {setToken} from "./auth.ts";
 
 type LoginResponse = {
@@ -8,6 +8,7 @@ type LoginResponse = {
 
 type LocationState = {
     from?: Location;
+    notice?: string; // mensaje que deja Register o ResetPassword al redirigir
 } | null;
 
 export default function Login() {
@@ -61,6 +62,12 @@ export default function Login() {
                     <h1 className="card-title text-2xl justify-center mb-2">Sign in</h1>
 
 
+                    {state?.notice && !error && (
+                        <div role="alert" className="alert alert-success alert-soft">
+                            <span>{state.notice}</span>
+                        </div>
+                    )}
+
                     <div role="alert" className={`alert alert-error alert-soft ${error ? "" : "invisible"}`}>
                         <span>{error}</span>
                     </div>
@@ -87,12 +94,19 @@ export default function Login() {
                             required
                         />
                         <p className="validator-hint hidden">At least 6 characters</p>
+                        <Link to="/forgot-password" className="link link-hover text-xs justify-self-end">
+                            Forgot password?
+                        </Link>
                     </fieldset>
 
                     <button className="btn btn-primary w-full mt-4" disabled={loading}>
                         {loading && <span className="loading loading-spinner"></span>}
                         Sign in
                     </button>
+
+                    <p className="text-sm text-center mt-2">
+                        No account? <Link to="/register" className="link">Create one</Link>
+                    </p>
                 </form>
             </div>
         </div>
