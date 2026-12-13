@@ -1,0 +1,69 @@
+import {getToken} from "./auth.ts";
+
+export type Channel = "email" | "sms" | "push";
+export type Status = "pending" | "delivered" | "failed";
+
+export type Notification = {
+    id: number;
+    user_id: number;
+    channel: Channel;
+    status: Status;
+    date_created: string;
+    date_sent: string | null;
+    last_error: string | null;
+    payload: Record<string, unknown>;
+};
+
+export type NotificationCreate =
+    | { channel: "email"; recipient: string; payload: { subject: string; plain_text: string } }
+    | { channel: "sms"; recipient: string; payload: { text: string } }
+    | { channel: "push"; recipient: string; payload: { device_id: string; data: Record<string, unknown> } };
+
+export class UnauthorizedError extends Error {
+}
+
+const BASE = "/api/v1/notifications";
+
+async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
+    const token = getToken();
+    const res = await fetch(url, {
+        ...init,
+        headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+            ...init.headers,
+        },
+    });
+
+    // La sesión la cierra quien llama (logout en Home)
+    if (res.status === 401) {
+        throw new UnauthorizedError("Session expired");
+    }
+    if (!res.ok) {
+        throw new Error(await errorMessage(res));
+    }
+    return res.json();
+}
+
+// FastAPI devuelve {detail: string} o, en un 422, {detail: [{loc, msg}, ...]}
+async function errorMessage(res: Response): Promise<string> {
+    const text = await res.text();
+    try {
+        const {detail} = JSON.parse(text);
+        if (typeof detail === "string") return detail;
+        if (Array.isArray(detail)) {
+            return detail.map((d) => `${d.loc?.slice(1).join(".")}: ${d.msg}`).join(" · ");
+        }
+    } catch {
+        // la respuesta no era JSON
+    }
+    return text || `Error ${res.status}`;
+}
+
+export function getNotifications() {
+    return request<Notification[]>(BASE);
+}
+
+export function createNotification(body: NotificationCreate) {
+    return request<Notification>(BASE, {method: "POST", body: JSON.stringify(body)});
+}
