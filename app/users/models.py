@@ -1,9 +1,10 @@
 from datetime import datetime, UTC
 
 from sqlalchemy import Integer, String, ForeignKey, DateTime
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from config.db import Base
+from notifications.models import PushSubscription
 
 
 class User(Base):
@@ -13,6 +14,11 @@ class User(Base):
     username: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
     email: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
     password_hash: Mapped[str] = mapped_column(String(200), nullable=False)
+
+    push_subscriptions: Mapped[list[PushSubscription]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
 
 
 class PasswordResetToken(Base):

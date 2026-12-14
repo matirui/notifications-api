@@ -5,6 +5,7 @@ from select import select
 from fastapi import HTTPException, status, BackgroundTasks
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from config.auth import CurrentUser
 from config.db import AsyncSessionLocal
@@ -12,7 +13,7 @@ from notifications.exceptions import NotificationNotFound
 from notifications.models import Channel, Status
 from notifications.models import Notification
 from notifications.squemas import NotificationCreate, NotificationUpdate
-from senders import deliver_notification
+from senders import send_notification
 from squemas import EmailPayloadUpdate, SMSPayloadUpdate, PushPayloadUpdate
 from users.models import User
 
@@ -97,11 +98,18 @@ async def validate_user(db: AsyncSession, notif_id: int, user: User) -> Notifica
 async def send_notification_task(notif_id: int):
     async with AsyncSessionLocal() as db:
         # TODO: get with lock...
-        notif = await get_by_id(db, notif_id)
+        notif = await db.scalar(
+            select(Notification)
+            .where(Notification.id == notif_id)
+            .options(
+                selectinload(Notification.user)
+                .selectinload(User.push_subscriptions)
+            )
+        )
         if not notif:
             return
         log.info("Sending notification %s via %s", notif.id, notif.channel)
-        result = await deliver_notification(notif)
+        result = await send_notification(notif)
         if result.ok:
             notif.status = Status.DELIVERED
             notif.date_sent = datetime.now(UTC)

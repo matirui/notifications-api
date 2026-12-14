@@ -27,8 +27,9 @@ class SMSPayload(BaseModel):
 
 
 class PushPayload(BaseModel):
-    device_id: str
-    data: dict
+    title: str
+    body: str
+    url: str | None = None
 
 
 class EmailNotification(BaseModel):
@@ -44,7 +45,8 @@ class SMSNotification(BaseModel):
 
 
 class PushNotification(BaseModel):
-    recipient: str
+    # Push goes to every subscription of the logged-in user: there is no recipient
+    recipient: None = None
     channel: Literal["push"]
     payload: PushPayload
 
@@ -83,7 +85,7 @@ class SMSNotificationUpdate(BaseModel):
 
 
 class PushNotificationUpdate(BaseModel):
-    recipient: str | None = None
+    recipient: None = None
     channel: Literal["push"]
     payload: PushPayloadUpdate | None = None
 

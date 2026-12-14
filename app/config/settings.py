@@ -27,4 +27,8 @@ class Settings(BaseSettings):
     twilio_auth_token: SecretStr
     twilio_from_number: str
 
+    vapid_public_key: str
+    vapid_private_key: SecretStr
+    push_notif_subject: str = "mailto:from@example.com"
+
 settings = Settings() # type: ignore

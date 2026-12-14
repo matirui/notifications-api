@@ -1,9 +1,9 @@
+import json
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Any
 
 import anyio
-from pydantic import BaseModel
+from pywebpush import webpush_async
 from twilio.rest import Client
 
 from mail_utils import send_email
@@ -19,50 +19,69 @@ class SendResult:
 
 
 class NotificationSender(ABC):
-    payload_model: type[BaseModel]
-
-    async def deliver(self, recipient: str, payload: dict) -> SendResult:
-        try:
-            await self._send(recipient, self.payload_model.model_validate(payload))
-            return SendResult(True, None)
-        except Exception as e:
-            return SendResult(False, str(e))
 
     @abstractmethod
-    async def _send(self, recipient: str, payload: Any) -> None:
+    async def send(self, notif: Notification) -> SendResult:
         """Sends a notification"""
 
 
 class EmailSender(NotificationSender):
-    payload_model = EmailPayload
-
-    async def _send(self, recipient: str, payload: EmailPayload) -> None:
-        await send_email(recipient, payload.subject, payload.plain_text)
+    async def send(self, notif: Notification) -> SendResult:
+        try:
+            payload = EmailPayload.model_validate(notif.payload)
+            await send_email(notif.recipient, payload.subject, payload.plain_text)
+            return SendResult(True, None)
+        except Exception as e:
+            return SendResult(False, str(e))
 
 
 class SMSSender(NotificationSender):
-    payload_model = SMSPayload
-
     def __init__(self, account_sid: str, auth_token: str, from_number: str):
         self.client = Client(account_sid, auth_token)
         self.from_number = from_number
 
-    async def _send(self, recipient: str, payload: SMSPayload) -> None:
-        # The Twilio SDK is synchronous; run it in a thread to avoid blocking the event loop
-        await anyio.to_thread.run_sync(
-            lambda: self.client.messages.create(
-                to=recipient,
-                from_=self.from_number,
-                body=payload.text,
-            ))
+    async def send(self, notif: Notification) -> SendResult:
+        try:
+            payload = SMSPayload.model_validate(notif.payload)
+            # The Twilio SDK is synchronous; run it in a thread to avoid blocking the event loop
+            await anyio.to_thread.run_sync(
+                lambda: self.client.messages.create(
+                    to=notif.recipient,
+                    from_=self.from_number,
+                    body=payload.text,
+                ))
+            return SendResult(True, None)
+        except Exception as e:
+            return SendResult(False, str(e))
 
 
 class PushNotificationSender(NotificationSender):
-    payload_model = PushPayload
 
-    async def _send(self, recipient: str, payload: PushPayload) -> None:
-        # TODO: do something
-        pass
+    def __init__(self, private_key: str, subject: str):
+        self.private_key = private_key
+        self.subject = subject
+
+    async def send(self, notif: Notification) -> SendResult:
+        errors = []
+        try:
+            payload = PushPayload.model_validate(notif.payload)
+        except Exception as e:
+            return SendResult(False, str(e))
+        for sub in notif.user.push_subscriptions:
+            try:
+                await webpush_async(
+                    subscription_info=sub.data,
+                    data=json.dumps({
+                        "title": payload.title,
+                        "body": payload.body,
+                        "url": payload.url,
+                    }),
+                    vapid_private_key=self.private_key,
+                    vapid_claims={"sub": self.subject},
+                )
+            except Exception as e:
+                errors.append(str(e))
+        return SendResult(len(errors) == 0, ";".join(errors))
 
 
 SENDERS: dict[Channel, NotificationSender] = {
@@ -72,9 +91,12 @@ SENDERS: dict[Channel, NotificationSender] = {
         auth_token=settings.twilio_auth_token.get_secret_value(),
         from_number=settings.twilio_from_number,
     ),
-    Channel.PUSH_NOTIF: PushNotificationSender(),
+    Channel.PUSH_NOTIF: PushNotificationSender(
+        private_key=settings.vapid_private_key.get_secret_value(),
+        subject=settings.push_notif_subject,
+    ),
 }
 
 
-async def deliver_notification(notif: Notification) -> SendResult:
-    return await SENDERS[notif.channel].deliver(notif.recipient, notif.payload)
+async def send_notification(notif: Notification) -> SendResult:
+    return await SENDERS[notif.channel].send(notif)

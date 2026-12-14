@@ -6,8 +6,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from config.auth import CurrentUser
 from config.db import get_db
+from notifications.models import PushSubscription
 from notifications import service
 from notifications.squemas import NotificationResponse, NotificationCreate, NotificationUpdate
+from settings import settings
 
 router = APIRouter(
     prefix="/api/v1/notifications",
@@ -50,3 +52,24 @@ async def delete_notification(
         db: Annotated[AsyncSession, Depends(get_db)],
 ):
     await service.delete_notif(db, current_user, notif_id)
+
+
+@router.get("/vapid-public-key")
+async def get_vapid_public_key(current_user: CurrentUser):
+    return {
+        "key": settings.vapid_public_key
+    }
+
+
+@router.post("/subscribe-to-push", status_code=status.HTTP_201_CREATED)
+async def subscribe_to_push(
+        data: dict,
+        current_user: CurrentUser,
+        db: Annotated[AsyncSession, Depends(get_db)],
+):
+    sub = PushSubscription(
+        user_id=current_user.id,
+        data=data,
+    )
+    db.add(sub)
+    await db.commit()
