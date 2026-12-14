@@ -17,12 +17,10 @@ export type Notification = {
 export type NotificationCreate =
     | { channel: "email"; recipient: string; payload: { subject: string; plain_text: string } }
     | { channel: "sms"; recipient: string; payload: { text: string } }
-    | { channel: "push"; recipient: string; payload: { device_id: string; data: Record<string, unknown> } };
+    | { channel: "push"; payload: { title: string; body: string; url?: string } };
 
 export class UnauthorizedError extends Error {
 }
-
-const BASE = "/api/v1/notifications";
 
 async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
     const token = getToken();
@@ -61,11 +59,22 @@ async function errorMessage(res: Response): Promise<string> {
 }
 
 export function getNotifications() {
-    return request<Notification[]>(BASE);
+    return request<Notification[]>("/api/v1/notifications");
 }
 
 export function createNotification(body: NotificationCreate) {
-    return request<Notification>(BASE, {method: "POST", body: JSON.stringify(body)});
+    return request<Notification>("/api/v1/notifications", {method: "POST", body: JSON.stringify(body)});
+}
+
+export function getVapidPublicKey() {
+    return request<{ key: string }>("/api/v1/notifications/vapid-public-key")
+}
+
+export function subscribeToPushNotifications(subscription: PushSubscription) {
+    return request("/api/v1/notifications/subscribe-to-push", {
+        method: "POST",
+        body: JSON.stringify(subscription)
+    });
 }
 
 // Endpoints públicos: sin token, y un 401 acá es un error de negocio (token de reset inválido), no sesión vencida

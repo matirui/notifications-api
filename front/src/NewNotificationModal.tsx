@@ -33,16 +33,15 @@ export default function NewNotificationModal({onClose, onCreated}: Props) {
             case "sms":
                 return {channel, recipient, payload: {text: smsText}};
             case "push": {
-                let data: Record<string, unknown>;
-                try {
-                    data = JSON.parse(String(form.get("data") || "{}"));
-                } catch {
-                    throw new Error("Data must be valid JSON");
-                }
+                const url = String(form.get("url") || "");
+                // Sin recipient: el backend manda a todas las suscripciones del usuario logueado
                 return {
                     channel,
-                    recipient,
-                    payload: {device_id: String(form.get("device_id")), data},
+                    payload: {
+                        title: String(form.get("title")),
+                        body: String(form.get("body")),
+                        ...(url && {url}),
+                    },
                 };
             }
         }
@@ -85,19 +84,19 @@ export default function NewNotificationModal({onClose, onCreated}: Props) {
                             <option value="push">Push</option>
                         </select>
 
-                        <label className="label" htmlFor="recipient">Recipient</label>
-                        <input
-                            id="recipient"
-                            name="recipient"
-                            type={channel === "email" ? "email" : channel === "sms" ? "tel" : "text"}
-                            className="input validator w-full"
-                            placeholder={
-                                channel === "email" ? "someone@example.com"
-                                    : channel === "sms" ? "+5491112345678"
-                                        : "Push subscription"
-                            }
-                            required
-                        />
+                        {channel !== "push" && (
+                            <>
+                                <label className="label" htmlFor="recipient">Recipient</label>
+                                <input
+                                    id="recipient"
+                                    name="recipient"
+                                    type={channel === "email" ? "email" : "tel"}
+                                    className="input validator w-full"
+                                    placeholder={channel === "email" ? "someone@example.com" : "+5491112345678"}
+                                    required
+                                />
+                            </>
+                        )}
 
                         {channel === "email" && (
                             <>
@@ -126,16 +125,21 @@ export default function NewNotificationModal({onClose, onCreated}: Props) {
 
                         {channel === "push" && (
                             <>
-                                <label className="label" htmlFor="device_id">Device ID</label>
-                                <input id="device_id" name="device_id" className="input w-full" required/>
+                                <label className="label" htmlFor="title">Title</label>
+                                <input id="title" name="title" className="input w-full" required/>
 
-                                <label className="label" htmlFor="data">Data (JSON)</label>
-                                <textarea
-                                    id="data"
-                                    name="data"
-                                    className="textarea w-full font-mono"
-                                    placeholder='{"title": "Hi", "body": "..."}'
+                                <label className="label" htmlFor="body">Message</label>
+                                <textarea id="body" name="body" className="textarea w-full" required/>
+
+                                <label className="label" htmlFor="url">Link (optional)</label>
+                                <input
+                                    id="url"
+                                    name="url"
+                                    type="url"
+                                    className="input validator w-full"
+                                    placeholder="https://..."
                                 />
+                                <p className="label">Sent to every device where you enabled notifications.</p>
                             </>
                         )}
                     </fieldset>

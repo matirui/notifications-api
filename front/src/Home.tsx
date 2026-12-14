@@ -1,6 +1,9 @@
 import {useCallback, useEffect, useState} from "react";
 import {useNavigate} from "react-router";
-import {getNotifications, type Notification, type Status, UnauthorizedError} from "./api.ts";
+import {
+    getNotifications, getVapidPublicKey, type Notification, type Status,
+    subscribeToPushNotifications, UnauthorizedError
+} from "./api.ts";
 import {clearToken} from "./auth.ts";
 import NewNotificationModal from "./NewNotificationModal.tsx";
 
@@ -12,7 +15,7 @@ const statusBadge: Record<Status, string> = {
 
 function summary(n: Notification): string {
     const p = n.payload;
-    return String(p.subject ?? p.text ?? p.device_id ?? "");
+    return String(p.subject ?? p.text ?? p.title ?? "");
 }
 
 function formatDate(iso: string | null): string {
@@ -59,13 +62,25 @@ export default function Home() {
         refresh();
     }
 
+    async function enablePush() {
+        await Notification.requestPermission()
+        const registration = await navigator.serviceWorker.ready
+        const {key} = await getVapidPublicKey()
+        const subscription = await registration.pushManager.subscribe({
+            applicationServerKey: key,
+            userVisibleOnly: true,
+        });
+        await subscribeToPushNotifications(subscription);
+    }
+
     return (
         <div className="min-h-screen bg-base-200">
             <div className="navbar bg-base-100 shadow-sm px-4">
                 <div className="navbar-start">
                     <span className="text-xl font-bold">Notifications</span>
                 </div>
-                <div className="navbar-end">
+                <div className="navbar-end gap-2">
+                    <button className="btn btn-ghost" onClick={enablePush}>🔔 Enable notifications</button>
                     <button className="btn btn-ghost" onClick={logout}>Log out</button>
                 </div>
             </div>
