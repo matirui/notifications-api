@@ -9,10 +9,12 @@ dependencies = [
     "fastapi[standard]>=0.165.2",
     "greenlet>=3.5.6",
     "pwdlib[argon2]>=0.4.2",
+    "py-vapid>=1.9.6",
     "pydantic>=2.14.4",
     "pydantic-extra-types[phonenumbers]>=2.11.1",
     "pydantic-settings>=2.16.4",
     "pyjwt>=2.15.1",
+    "pywebpush>=2.5.0",
     "sqlalchemy>=2.1.10",
     "twilio>=9.14.0",
 ]
