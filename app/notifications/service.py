@@ -12,9 +12,8 @@ from config.db import AsyncSessionLocal
 from notifications.exceptions import NotificationNotFound
 from notifications.models import Channel, Status
 from notifications.models import Notification
+from notifications.senders import send_notification
 from notifications.squemas import NotificationCreate, NotificationUpdate
-from senders import send_notification
-from squemas import EmailPayloadUpdate, SMSPayloadUpdate, PushPayloadUpdate
 from users.models import User
 
 log = logging.getLogger(__name__)
@@ -59,19 +58,7 @@ async def update_notif(db: AsyncSession,
         notif.recipient = notif_update.recipient
 
     if notif_update.payload:
-        if isinstance(notif_update.payload, EmailPayloadUpdate):
-            if notif_update.payload.subject and notif.payload["subject"] != notif_update.payload.subject:
-                notif.payload["subject"] = notif_update.payload.subject
-            if notif_update.payload.plain_text and notif.payload["plain_text"] != notif_update.payload.plain_text:
-                notif.payload["plain_text"] = notif_update.payload.plain_text
-        if isinstance(notif_update.payload, SMSPayloadUpdate):
-            if notif_update.payload.text and notif.payload["text"] != notif_update.payload.text:
-                notif.payload["text"] = notif_update.payload.text
-        if isinstance(notif_update.payload, PushPayloadUpdate):
-            if notif_update.payload.data and notif.payload["data"] != notif_update.payload.data:
-                notif.payload["data"] = notif_update.payload.data
-            if notif_update.payload.device_id and notif.payload["device_id"] != notif_update.payload.device_id:
-                notif.payload["device_id"] = notif_update.payload.device_id
+        notif.payload = notif.payload | notif_update.payload.model_dump(mode="json", exclude_unset=True)
     await db.commit()
     await db.refresh(notif)
     return notif
