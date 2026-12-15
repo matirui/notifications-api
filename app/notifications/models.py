@@ -27,7 +27,7 @@ class Status(StrEnum):
 class Notification(Base):
     __tablename__ = "notifications"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
     recipient: Mapped[str | None] = mapped_column(String(120))
     channel: Mapped[Channel] = mapped_column(
         SAEnum(Channel, native_enum=False, length=20), nullable=False
@@ -56,7 +56,7 @@ class Notification(Base):
 class PushSubscription(Base):
     __tablename__ = "push_subscriptions"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = mapped_column(
         ForeignKey("users.id"), nullable=False, index=True
     )
