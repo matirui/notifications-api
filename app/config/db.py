@@ -4,12 +4,9 @@ from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase
 
-SQL_DATABASE_URL = "sqlite+aiosqlite:///./test.db"
+from config.settings import settings
 
-engine = create_async_engine(
-    SQL_DATABASE_URL,
-    connect_args={"check_same_thread": False},
-)
+engine = create_async_engine(settings.db_url.get_secret_value())
 
 AsyncSessionLocal = async_sessionmaker(
     engine,
