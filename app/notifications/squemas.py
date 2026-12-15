@@ -1,7 +1,7 @@
 from datetime import datetime
-from typing import Annotated, Union, Literal
+from typing import Annotated, Union, Literal, ClassVar
 
-from pydantic import Field, ConfigDict, BaseModel, EmailStr
+from pydantic import Field, ConfigDict, BaseModel, EmailStr, field_validator, ValidationInfo
 from pydantic_extra_types.phone_numbers import PhoneNumber, PhoneNumberValidator
 
 from notifications.models import Status, Channel
@@ -57,19 +57,33 @@ NotificationCreate = Annotated[
 ]
 
 
-class EmailPayloadUpdate(BaseModel):
+class PayloadUpdate(BaseModel):
+    nullable_fields: ClassVar[frozenset[str]] = frozenset()
+
+    @field_validator('*')
+    @classmethod
+    def not_null(cls, v, info: ValidationInfo):
+        if v is None and info.field_name not in cls.nullable_fields:
+            raise ValueError("cannot be null")
+        return v
+
+
+class EmailPayloadUpdate(PayloadUpdate):
+    nullable_fields = frozenset({"template_id"})
     subject: str | None = None
     plain_text: str | None = None
     template_id: str | None = None
 
 
-class SMSPayloadUpdate(BaseModel):
+class SMSPayloadUpdate(PayloadUpdate):
     text: str | None = Field(None, max_length=160)
 
 
-class PushPayloadUpdate(BaseModel):
-    device_id: str | None = None
-    data: dict | None = None
+class PushPayloadUpdate(PayloadUpdate):
+    nullable_fields = frozenset({"url"})
+    title: str | None = None
+    body: str | None = None
+    url: str | None = None
 
 
 class EmailNotificationUpdate(BaseModel):
