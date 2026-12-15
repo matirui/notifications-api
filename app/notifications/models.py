@@ -1,9 +1,13 @@
-from datetime import datetime, UTC
+from datetime import UTC, datetime
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
-from sqlalchemy import Enum as SAEnum, JSON
-from sqlalchemy import Integer, String, ForeignKey, DateTime
+from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String
+from sqlalchemy import Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+if TYPE_CHECKING:
+    from users.models import User
 
 from config.db import Base
 
@@ -40,7 +44,7 @@ class Notification(Base):
         nullable=False,
         index=True,
     )
-    user: Mapped["User"] = relationship()
+    user: Mapped[User] = relationship()
     date_created: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(UTC),

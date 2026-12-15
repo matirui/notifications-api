@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from config.db import get_db
 from config.settings import settings
-from users.exceptions import UserNotFound, InvalidToken
+from users.exceptions import InvalidToken, UserNotFound
 from users.models import User
 
 password_hash = PasswordHash.recommended()

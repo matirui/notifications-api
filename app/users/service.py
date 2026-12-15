@@ -1,14 +1,13 @@
 from datetime import timedelta
 
-from sqlalchemy import select, func, delete
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from config.auth import hash_password, verify_password, create_access_token
+from config.auth import create_access_token, hash_password, verify_password
 from config.settings import settings
-from users.exceptions import EmailTaken, UserNameTaken, LoginFailed
-from users.models import PasswordResetToken
-from users.models import User
-from users.schemas import UserCreate, Token, UserUpdate
+from users.exceptions import EmailTaken, LoginFailed, UserNameTaken
+from users.models import PasswordResetToken, User
+from users.schemas import Token, UserCreate, UserUpdate
 
 
 async def get_by_id(db: AsyncSession, user_id: int) -> User | None:

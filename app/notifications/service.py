@@ -1,8 +1,7 @@
 import logging
-from datetime import datetime, UTC
-from select import select
+from datetime import UTC, datetime
 
-from fastapi import HTTPException, status, BackgroundTasks
+from fastapi import BackgroundTasks, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -10,8 +9,7 @@ from sqlalchemy.orm import selectinload
 from config.auth import CurrentUser
 from config.db import AsyncSessionLocal
 from notifications.exceptions import NotificationNotFound
-from notifications.models import Channel, Status
-from notifications.models import Notification
+from notifications.models import Channel, Notification, Status
 from notifications.senders import send_notification
 from notifications.squemas import NotificationCreate, NotificationUpdate
 from users.models import User

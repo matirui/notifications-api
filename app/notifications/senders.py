@@ -6,10 +6,10 @@ import anyio
 from pywebpush import webpush_async
 from twilio.rest import Client
 
+from config.settings import settings
 from mail_utils import send_email
 from notifications.models import Channel, Notification
-from notifications.squemas import SMSPayload, EmailPayload, PushPayload
-from settings import settings
+from notifications.squemas import EmailPayload, PushPayload, SMSPayload
 
 
 @dataclass

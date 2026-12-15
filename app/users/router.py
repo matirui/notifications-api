@@ -1,22 +1,34 @@
-from datetime import timedelta, datetime, UTC
-from http.client import HTTPException
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, status, BackgroundTasks, HTTPException
+from fastapi import APIRouter, BackgroundTasks, HTTPException, status
 from fastapi.params import Depends
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from config.auth import CurrentUser, generate_reset_token, hash_reset_token, hash_password, verify_password
+from config.auth import (
+    CurrentUser,
+    generate_reset_token,
+    hash_password,
+    hash_reset_token,
+    verify_password,
+)
 from config.db import get_db
-from mail_utils import send_forgot_password_email
-from users.models import PasswordResetToken
-from users.schemas import ForgotPasswordRequest, ResetPasswordRequest, ChangePasswordRequest
 from config.settings import settings
+from mail_utils import send_forgot_password_email
 from users import service
 from users.exceptions import InvalidToken
-from users.schemas import UserCreate, UserPrivate, Token, UserUpdate
+from users.models import PasswordResetToken
+from users.schemas import (
+    ChangePasswordRequest,
+    ForgotPasswordRequest,
+    ResetPasswordRequest,
+    Token,
+    UserCreate,
+    UserPrivate,
+    UserUpdate,
+)
 
 router = APIRouter(
     prefix="/api/v1/users",

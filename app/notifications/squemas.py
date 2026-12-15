@@ -1,13 +1,20 @@
 from datetime import datetime
-from typing import Annotated, Union, Literal, ClassVar
+from typing import Annotated, ClassVar, Literal
 
-from pydantic import Field, ConfigDict, BaseModel, EmailStr, field_validator, ValidationInfo
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    ValidationInfo,
+    field_validator,
+)
 from pydantic_extra_types.phone_numbers import PhoneNumber, PhoneNumberValidator
 
-from notifications.models import Status, Channel
+from notifications.models import Channel, Status
 
 PhoneNumberAR = Annotated[
-    Union[str, PhoneNumber],
+    str | PhoneNumber,
     PhoneNumberValidator(
         default_region="AR",
         supported_regions=["AR"],
@@ -52,7 +59,7 @@ class PushNotification(BaseModel):
 
 
 NotificationCreate = Annotated[
-    Union[EmailNotification, SMSNotification, PushNotification],
+    EmailNotification | SMSNotification | PushNotification,
     Field(discriminator="channel")
 ]
 
@@ -105,7 +112,7 @@ class PushNotificationUpdate(BaseModel):
 
 
 NotificationUpdate = Annotated[
-    Union[EmailNotificationUpdate, SMSNotificationUpdate, PushNotificationUpdate],
+    EmailNotificationUpdate | SMSNotificationUpdate | PushNotificationUpdate,
     Field(discriminator="channel")
 ]
 
