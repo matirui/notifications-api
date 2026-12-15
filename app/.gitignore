@@ -17,6 +17,7 @@ ENV/
 .env
 .env.*
 !.env.example
+*.pem
 
 # Testing
 .pytest_cache/
