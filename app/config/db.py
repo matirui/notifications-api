@@ -26,6 +26,7 @@ async def get_db():
     async with AsyncSessionLocal() as session:
         yield session
 
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     async with engine.begin() as conn:

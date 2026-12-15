@@ -60,14 +60,14 @@ class PushNotification(BaseModel):
 
 NotificationCreate = Annotated[
     EmailNotification | SMSNotification | PushNotification,
-    Field(discriminator="channel")
+    Field(discriminator="channel"),
 ]
 
 
 class PayloadUpdate(BaseModel):
     nullable_fields: ClassVar[frozenset[str]] = frozenset()
 
-    @field_validator('*')
+    @field_validator("*")
     @classmethod
     def not_null(cls, v, info: ValidationInfo):
         if v is None and info.field_name not in cls.nullable_fields:
@@ -113,7 +113,7 @@ class PushNotificationUpdate(BaseModel):
 
 NotificationUpdate = Annotated[
     EmailNotificationUpdate | SMSNotificationUpdate | PushNotificationUpdate,
-    Field(discriminator="channel")
+    Field(discriminator="channel"),
 ]
 
 

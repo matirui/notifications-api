@@ -23,11 +23,18 @@ async def get_by_id(db: AsyncSession, notif_id: int) -> Notification | None:
 
 async def get_notifs(db: AsyncSession, user: CurrentUser):
     # TODO: add pagination
-    result = await db.scalars(select(Notification).where(Notification.user_id == user.id))
+    result = await db.scalars(
+        select(Notification).where(Notification.user_id == user.id)
+    )
     return result.all()
 
 
-async def create(db: AsyncSession, user: CurrentUser, data: NotificationCreate, tasks: BackgroundTasks) -> Notification:
+async def create(
+    db: AsyncSession,
+    user: CurrentUser,
+    data: NotificationCreate,
+    tasks: BackgroundTasks,
+) -> Notification:
     notif = Notification(
         user_id=user.id,
         recipient=data.recipient,
@@ -42,21 +49,28 @@ async def create(db: AsyncSession, user: CurrentUser, data: NotificationCreate, 
     return notif
 
 
-async def update_notif(db: AsyncSession,
-                       user: CurrentUser,
-                       notif_id: int,
-                       notif_update: NotificationUpdate):
+async def update_notif(
+    db: AsyncSession, user: CurrentUser, notif_id: int, notif_update: NotificationUpdate
+):
     notif = await validate_user(db, notif_id, user)
     if notif.status != Status.PENDING:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only pending notifications can be updated")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only pending notifications can be updated",
+        )
     if notif.channel != notif_update.channel:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Notification channel can't be updated")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Notification channel can't be updated",
+        )
 
     if notif_update.recipient and notif.recipient != notif_update.recipient:
         notif.recipient = notif_update.recipient
 
     if notif_update.payload:
-        notif.payload = notif.payload | notif_update.payload.model_dump(mode="json", exclude_unset=True)
+        notif.payload = notif.payload | notif_update.payload.model_dump(
+            mode="json", exclude_unset=True
+        )
     await db.commit()
     await db.refresh(notif)
     return notif
@@ -74,8 +88,7 @@ async def validate_user(db: AsyncSession, notif_id: int, user: User) -> Notifica
         raise NotificationNotFound()
     if notif.user_id != user.id:
         raise HTTPException(
-            status.HTTP_403_FORBIDDEN,
-            "You can't delete this notification"
+            status.HTTP_403_FORBIDDEN, "You can't delete this notification"
         )
     return notif
 
@@ -87,8 +100,7 @@ async def send_notification_task(notif_id: int):
             select(Notification)
             .where(Notification.id == notif_id)
             .options(
-                selectinload(Notification.user)
-                .selectinload(User.push_subscriptions)
+                selectinload(Notification.user).selectinload(User.push_subscriptions)
             )
         )
         if not notif:
@@ -96,7 +108,8 @@ async def send_notification_task(notif_id: int):
         log.info("Sending notification %s via %s", notif.id, notif.channel)
         try:
             result = await send_notification(notif)
-        except Exception as e:  # Task boundary: any failure marks the notification as failed
+        # Task boundary: any failure marks the notification as failed
+        except Exception as e:
             log.exception("Failed to send notification %s", notif.id)
             result = SendResult(False, str(e))
         if result.ok:

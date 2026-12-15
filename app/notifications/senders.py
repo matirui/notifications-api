@@ -19,7 +19,6 @@ class SendResult:
 
 
 class NotificationSender(ABC):
-
     @abstractmethod
     async def send(self, notif: Notification) -> SendResult:
         """Sends a notification"""
@@ -45,12 +44,12 @@ class SMSSender(NotificationSender):
                 to=notif.recipient,
                 from_=self.from_number,
                 body=payload.text,
-            ))
+            )
+        )
         return SendResult(True, None)
 
 
 class PushNotificationSender(NotificationSender):
-
     def __init__(self, private_key: str, subject: str):
         self.private_key = private_key
         self.subject = subject
@@ -62,11 +61,13 @@ class PushNotificationSender(NotificationSender):
             try:
                 await webpush_async(
                     subscription_info=sub.data,
-                    data=json.dumps({
-                        "title": payload.title,
-                        "body": payload.body,
-                        "url": payload.url,
-                    }),
+                    data=json.dumps(
+                        {
+                            "title": payload.title,
+                            "body": payload.body,
+                            "url": payload.url,
+                        }
+                    ),
                     vapid_private_key=self.private_key,
                     vapid_claims={"sub": self.subject},
                 )

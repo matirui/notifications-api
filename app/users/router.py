@@ -30,10 +30,7 @@ from users.schemas import (
     UserUpdate,
 )
 
-router = APIRouter(
-    prefix="/api/v1/users",
-    tags=["users"]
-)
+router = APIRouter(prefix="/api/v1/users", tags=["users"])
 
 
 @router.post("", response_model=UserPrivate, status_code=status.HTTP_201_CREATED)
@@ -42,14 +39,19 @@ async def register_user(db: Annotated[AsyncSession, Depends(get_db)], user: User
 
 
 @router.patch("", response_model=UserPrivate, status_code=status.HTTP_200_OK)
-async def update_user(current_user: CurrentUser, user_update: UserUpdate, db: Annotated[AsyncSession, Depends(get_db)]):
+async def update_user(
+    current_user: CurrentUser,
+    user_update: UserUpdate,
+    db: Annotated[AsyncSession, Depends(get_db)],
+):
     return await service.update_user(db, current_user, user_update)
 
 
 @router.post("/token", response_model=Token)
 async def login_token(
-        db: Annotated[AsyncSession, Depends(get_db)],
-        form: Annotated[OAuth2PasswordRequestForm, Depends()]):
+    db: Annotated[AsyncSession, Depends(get_db)],
+    form: Annotated[OAuth2PasswordRequestForm, Depends()],
+):
     return await service.login_token(db, form.username, form.password)
 
 
@@ -60,9 +62,9 @@ async def me(current_user: CurrentUser):
 
 @router.post("/forgot-password", status_code=status.HTTP_202_ACCEPTED)
 async def forgot_password(
-        db: Annotated[AsyncSession, Depends(get_db)],
-        req: ForgotPasswordRequest,
-        tasks: BackgroundTasks
+    db: Annotated[AsyncSession, Depends(get_db)],
+    req: ForgotPasswordRequest,
+    tasks: BackgroundTasks,
 ):
     user = await service.get_by_email(db, req.email)
     if user:
@@ -72,7 +74,8 @@ async def forgot_password(
         reset_token = PasswordResetToken(
             user_id=user.id,
             token_hash=hash_reset_token(token),
-            expires_at=datetime.now(UTC) + timedelta(minutes=settings.reset_token_expire_minutes),
+            expires_at=datetime.now(UTC)
+            + timedelta(minutes=settings.reset_token_expire_minutes),
         )
         db.add(reset_token)
         await db.commit()
@@ -85,11 +88,13 @@ async def forgot_password(
 
 @router.post("/reset-password", status_code=status.HTTP_200_OK)
 async def reset_password(
-        db: Annotated[AsyncSession, Depends(get_db)],
-        req: ResetPasswordRequest,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    req: ResetPasswordRequest,
 ):
     token_hash = hash_reset_token(req.token)
-    result = await db.execute(select(PasswordResetToken).where(PasswordResetToken.token_hash == token_hash))
+    result = await db.execute(
+        select(PasswordResetToken).where(PasswordResetToken.token_hash == token_hash)
+    )
     reset_token = result.scalar_one_or_none()
     if not reset_token:
         raise InvalidToken()
@@ -115,18 +120,16 @@ async def reset_password(
 
 @router.patch("/me/change-password")
 async def change_password(
-        db: Annotated[AsyncSession, Depends(get_db)],
-        current_user: CurrentUser,
-        req: ChangePasswordRequest,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: CurrentUser,
+    req: ChangePasswordRequest,
 ):
     if not verify_password(req.current_password, current_user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Current password is incorrect"
+            detail="Current password is incorrect",
         )
     current_user.password_hash = hash_password(req.new_password)
     await service.delete_user_reset_tokens(db, current_user)
     await db.commit()
-    return {
-        "message": "Password changed successfully"
-    }
+    return {"message": "Password changed successfully"}

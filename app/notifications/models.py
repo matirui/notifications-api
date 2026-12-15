@@ -30,8 +30,7 @@ class Notification(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     recipient: Mapped[str | None] = mapped_column(String(120))
     channel: Mapped[Channel] = mapped_column(
-        SAEnum(Channel, native_enum=False, length=20),
-        nullable=False
+        SAEnum(Channel, native_enum=False, length=20), nullable=False
     )
     status: Mapped[Status] = mapped_column(
         SAEnum(Status, native_enum=False, length=20),
@@ -49,20 +48,17 @@ class Notification(Base):
         DateTime(timezone=True),
         default=lambda: datetime.now(UTC),
     )
-    date_sent: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True)
-    )
+    date_sent: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_error: Mapped[str | None] = mapped_column(Text)
     payload: Mapped[dict] = mapped_column(JSON)
+
 
 class PushSubscription(Base):
     __tablename__ = "push_subscriptions"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id"),
-        nullable=False,
-        index=True
+        ForeignKey("users.id"), nullable=False, index=True
     )
     data: Mapped[dict] = mapped_column(JSON)
     date_created: Mapped[datetime] = mapped_column(

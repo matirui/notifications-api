@@ -31,4 +31,5 @@ class Settings(BaseSettings):
     vapid_private_key: SecretStr
     push_notif_subject: str = "mailto:from@example.com"
 
-settings = Settings() # type: ignore
+
+settings = Settings()  # type: ignore

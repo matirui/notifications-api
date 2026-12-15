@@ -13,6 +13,3 @@ async def valid_user_id(db: Annotated[AsyncSession, Depends(get_db)], user_id: i
     if not user:
         raise UserNotFound()
     return user
-
-
-

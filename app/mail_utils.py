@@ -6,10 +6,10 @@ from config.settings import settings
 
 
 async def send_email(
-        to_mail: str,
-        subject: str,
-        plain_text: str,
-        html_content: str | None = None,
+    to_mail: str,
+    subject: str,
+    plain_text: str,
+    html_content: str | None = None,
 ):
     message = EmailMessage()
     message["From"] = settings.mail_from
@@ -32,9 +32,9 @@ async def send_email(
 
 
 async def send_forgot_password_email(
-        to_mail: str,
-        username: str,
-        token: str,
+    to_mail: str,
+    username: str,
+    token: str,
 ):
     await send_email(
         to_mail,
@@ -46,5 +46,5 @@ async def send_forgot_password_email(
         {settings.frontend_url}/reset-password?token={token}
         
         Have a good day!
-        """
+        """,
     )
