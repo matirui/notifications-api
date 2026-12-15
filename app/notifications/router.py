@@ -2,11 +2,11 @@ from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, status
 from fastapi.params import Depends
-from settings import settings
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from config.auth import CurrentUser
 from config.db import get_db
+from config.settings import settings
 from notifications import service
 from notifications.models import PushSubscription
 from notifications.squemas import (
