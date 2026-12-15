@@ -10,8 +10,8 @@ from config.auth import CurrentUser
 from config.db import AsyncSessionLocal
 from notifications.exceptions import NotificationNotFound
 from notifications.models import Channel, Notification, Status
+from notifications.schemas import NotificationCreate, NotificationUpdate
 from notifications.senders import SendResult, send_notification
-from notifications.squemas import NotificationCreate, NotificationUpdate
 from users.models import User
 
 log = logging.getLogger(__name__)

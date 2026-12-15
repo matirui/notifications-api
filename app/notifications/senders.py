@@ -9,7 +9,7 @@ from twilio.rest import Client
 from config.settings import settings
 from mail_utils import send_email
 from notifications.models import Channel, Notification
-from notifications.squemas import EmailPayload, PushPayload, SMSPayload
+from notifications.schemas import EmailPayload, PushPayload, SMSPayload
 
 
 @dataclass

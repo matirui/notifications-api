@@ -9,7 +9,7 @@ from config.db import get_db
 from config.settings import settings
 from notifications import service
 from notifications.models import PushSubscription
-from notifications.squemas import (
+from notifications.schemas import (
     NotificationCreate,
     NotificationResponse,
     NotificationUpdate,
