@@ -3,7 +3,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
 import anyio
-from pywebpush import webpush_async
+from pywebpush import WebPushException, webpush_async
 from twilio.rest import Client
 
 from config.settings import settings
@@ -27,12 +27,9 @@ class NotificationSender(ABC):
 
 class EmailSender(NotificationSender):
     async def send(self, notif: Notification) -> SendResult:
-        try:
-            payload = EmailPayload.model_validate(notif.payload)
-            await send_email(notif.recipient, payload.subject, payload.plain_text)
-            return SendResult(True, None)
-        except Exception as e:
-            return SendResult(False, str(e))
+        payload = EmailPayload.model_validate(notif.payload)
+        await send_email(notif.recipient, payload.subject, payload.plain_text)
+        return SendResult(True, None)
 
 
 class SMSSender(NotificationSender):
@@ -41,18 +38,15 @@ class SMSSender(NotificationSender):
         self.from_number = from_number
 
     async def send(self, notif: Notification) -> SendResult:
-        try:
-            payload = SMSPayload.model_validate(notif.payload)
-            # The Twilio SDK is synchronous; run it in a thread to avoid blocking the event loop
-            await anyio.to_thread.run_sync(
-                lambda: self.client.messages.create(
-                    to=notif.recipient,
-                    from_=self.from_number,
-                    body=payload.text,
-                ))
-            return SendResult(True, None)
-        except Exception as e:
-            return SendResult(False, str(e))
+        payload = SMSPayload.model_validate(notif.payload)
+        # The Twilio SDK is synchronous; run it in a thread to avoid blocking the event loop
+        await anyio.to_thread.run_sync(
+            lambda: self.client.messages.create(
+                to=notif.recipient,
+                from_=self.from_number,
+                body=payload.text,
+            ))
+        return SendResult(True, None)
 
 
 class PushNotificationSender(NotificationSender):
@@ -63,10 +57,7 @@ class PushNotificationSender(NotificationSender):
 
     async def send(self, notif: Notification) -> SendResult:
         errors = []
-        try:
-            payload = PushPayload.model_validate(notif.payload)
-        except Exception as e:
-            return SendResult(False, str(e))
+        payload = PushPayload.model_validate(notif.payload)
         for sub in notif.user.push_subscriptions:
             try:
                 await webpush_async(
@@ -79,7 +70,8 @@ class PushNotificationSender(NotificationSender):
                     vapid_private_key=self.private_key,
                     vapid_claims={"sub": self.subject},
                 )
-            except Exception as e:
+            # One failing device must not stop delivery to the others
+            except WebPushException as e:
                 errors.append(str(e))
         return SendResult(len(errors) == 0, ";".join(errors))
 

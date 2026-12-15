@@ -10,7 +10,7 @@ from config.auth import CurrentUser
 from config.db import AsyncSessionLocal
 from notifications.exceptions import NotificationNotFound
 from notifications.models import Channel, Notification, Status
-from notifications.senders import send_notification
+from notifications.senders import SendResult, send_notification
 from notifications.squemas import NotificationCreate, NotificationUpdate
 from users.models import User
 
@@ -94,7 +94,11 @@ async def send_notification_task(notif_id: int):
         if not notif:
             return
         log.info("Sending notification %s via %s", notif.id, notif.channel)
-        result = await send_notification(notif)
+        try:
+            result = await send_notification(notif)
+        except Exception as e:  # Task boundary: any failure marks the notification as failed
+            log.exception("Failed to send notification %s", notif.id)
+            result = SendResult(False, str(e))
         if result.ok:
             notif.status = Status.DELIVERED
             notif.date_sent = datetime.now(UTC)
