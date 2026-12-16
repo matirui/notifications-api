@@ -84,12 +84,9 @@ async def delete_notif(db: AsyncSession, user: CurrentUser, notif_id: int):
 
 async def validate_user(db: AsyncSession, notif_id: int, user: User) -> Notification:
     notif = await get_by_id(db, notif_id)
-    if not notif:
+    # Someone else's notification answers the same as a missing one: don't leak which ids exist
+    if not notif or notif.user_id != user.id:
         raise NotificationNotFound()
-    if notif.user_id != user.id:
-        raise HTTPException(
-            status.HTTP_403_FORBIDDEN, "You can't delete this notification"
-        )
     return notif
 
 
