@@ -38,7 +38,7 @@ export default function Login() {
 
             if (!res.ok) {
                 let error = await res.text();
-                if (res.status === 403) {
+                if (res.status === 401) {
                     const {detail} = JSON.parse(error);
                     error = detail;
                 }

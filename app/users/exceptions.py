@@ -18,7 +18,7 @@ class UserNameTaken(HTTPException):
 
 class LoginFailed(HTTPException):
     def __init__(self):
-        super().__init__(status.HTTP_403_FORBIDDEN, "Incorrect email or password")
+        super().__init__(status.HTTP_401_UNAUTHORIZED, "Incorrect email or password")
 
 
 class InvalidToken(HTTPException):
