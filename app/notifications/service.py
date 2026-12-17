@@ -44,7 +44,6 @@ async def create(
     db.add(notif)
     await db.commit()
     await db.refresh(notif)
-    # TODO: send notification asynchronously
     tasks.add_task(send_notification_task, notif.id)
     return notif
 
@@ -53,10 +52,10 @@ async def update_notif(
     db: AsyncSession, user: CurrentUser, notif_id: int, notif_update: NotificationUpdate
 ):
     notif = await validate_user(db, notif_id, user)
-    if notif.status != Status.PENDING:
+    if notif.status not in (Status.PENDING, Status.FAILED):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Only pending notifications can be updated",
+            detail="Only pending or failed notifications can be updated",
         )
     if notif.channel != notif_update.channel:
         raise HTTPException(
@@ -118,3 +117,20 @@ async def send_notification_task(notif_id: int):
             notif.last_error = result.error
             log.error("Failed to send notification %s: %s", notif.id, result.error)
         await db.commit()
+
+
+async def retry_notification(
+    db: AsyncSession, current_user: CurrentUser, notif_id: int, tasks: BackgroundTasks
+):
+    notif = await validate_user(db, notif_id, current_user)
+    if notif.status != Status.FAILED:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Only failed notifications can be retried",
+        )
+    notif.status = Status.PENDING
+    notif.last_error = None
+    await db.commit()
+    await db.refresh(notif)
+    tasks.add_task(send_notification_task, notif_id)
+    return notif

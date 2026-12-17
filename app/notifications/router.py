@@ -56,6 +56,20 @@ async def delete_notification(
     await service.delete_notif(db, current_user, notif_id)
 
 
+@router.post(
+    "/{notif_id}/retry",
+    status_code=status.HTTP_202_ACCEPTED,
+    response_model=NotificationResponse,
+)
+async def retry_notification(
+    notif_id: int,
+    current_user: CurrentUser,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    tasks: BackgroundTasks,
+):
+    return await service.retry_notification(db, current_user, notif_id, tasks)
+
+
 @router.get("/vapid-public-key")
 async def get_vapid_public_key(current_user: CurrentUser):
     return {"key": settings.vapid_public_key}
