@@ -1,11 +1,11 @@
 import {useCallback, useEffect, useState} from "react";
 import {useNavigate} from "react-router";
 import {
-    getNotifications, getVapidPublicKey, type Notification, type Status,
+    getNotifications, getVapidPublicKey, type Notification, retryNotification, type Status,
     subscribeToPushNotifications, UnauthorizedError
 } from "./api.ts";
 import {clearToken} from "./auth.ts";
-import NewNotificationModal from "./NewNotificationModal.tsx";
+import NotificationModal from "./NotificationModal.tsx";
 
 const statusBadge: Record<Status, string> = {
     pending: "badge-warning",
@@ -28,6 +28,8 @@ export default function Home() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [modalOpen, setModalOpen] = useState(false);
+    // Notificación que se está editando (undefined = el modal crea una nueva)
+    const [editing, setEditing] = useState<Notification>();
 
     const logout = useCallback(() => {
         clearToken();
@@ -56,10 +58,31 @@ export default function Home() {
         setReloadKey((k) => k + 1);
     }
 
-    function handleCreated() {
+    function openModal(notification?: Notification) {
+        setEditing(notification);
+        setModalOpen(true);
+    }
+
+    function handleSaved() {
         setModalOpen(false);
         // Se recarga la lista: el envío corre en background y el status puede cambiar
         refresh();
+    }
+
+    const [retryingId, setRetryingId] = useState<number | null>(null);
+
+    async function retry(id: number) {
+        setRetryingId(id);
+        try {
+            await retryNotification(id);
+            setError("");
+            refresh();
+        } catch (err) {
+            if (err instanceof UnauthorizedError) return logout();
+            setError(err instanceof Error ? err.message : "Something went wrong");
+        } finally {
+            setRetryingId(null);
+        }
     }
 
     async function enablePush() {
@@ -90,7 +113,7 @@ export default function Home() {
                     <h1 className="text-2xl font-semibold">My notifications</h1>
                     <div className="flex gap-2">
                         <button className="btn" onClick={refresh} disabled={loading}>Refresh</button>
-                        <button className="btn btn-primary" onClick={() => setModalOpen(true)}>
+                        <button className="btn btn-primary" onClick={() => openModal()}>
                             + New notification
                         </button>
                     </div>
@@ -122,6 +145,7 @@ export default function Home() {
                                     <th>Status</th>
                                     <th>Created</th>
                                     <th>Sent</th>
+                                    <th></th>
                                 </tr>
                                 </thead>
                                 <tbody>
@@ -140,6 +164,26 @@ export default function Home() {
                                         </td>
                                         <td>{formatDate(n.date_created)}</td>
                                         <td>{formatDate(n.date_sent)}</td>
+                                        <td>
+                                            <div className="flex gap-1">
+                                                {n.status !== "delivered" && (
+                                                    <button className="btn btn-xs btn-ghost" onClick={() => openModal(n)}>
+                                                        Edit
+                                                    </button>
+                                                )}
+                                                {n.status === "failed" && (
+                                                    <button
+                                                        className="btn btn-xs"
+                                                        onClick={() => retry(n.id)}
+                                                        disabled={retryingId === n.id}
+                                                    >
+                                                        {retryingId === n.id
+                                                            ? <span className="loading loading-spinner loading-xs"></span>
+                                                            : "Retry"}
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </td>
                                     </tr>
                                 ))}
                                 </tbody>
@@ -150,9 +194,10 @@ export default function Home() {
             </main>
 
             {modalOpen && (
-                <NewNotificationModal
+                <NotificationModal
+                    notification={editing}
                     onClose={() => setModalOpen(false)}
-                    onCreated={handleCreated}
+                    onSaved={handleSaved}
                 />
             )}
         </div>

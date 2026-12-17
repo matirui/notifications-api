@@ -1,15 +1,21 @@
 import {type SubmitEvent, useState} from "react";
-import {type Channel, createNotification, type NotificationCreate} from "./api.ts";
+import {
+    type Channel, createNotification, type Notification, type NotificationCreate, updateNotification
+} from "./api.ts";
 
 type Props = {
+    // Si viene, el modal edita esa notificación; si no, crea una nueva
+    notification?: Notification;
     onClose: () => void;
-    onCreated: () => void;
+    onSaved: () => void;
 };
 
 // Home la monta solo mientras está abierta: cada apertura arranca con el estado limpio
-export default function NewNotificationModal({onClose, onCreated}: Props) {
-    const [channel, setChannel] = useState<Channel>("email");
-    const [smsText, setSmsText] = useState("");
+export default function NotificationModal({notification, onClose, onSaved}: Props) {
+    const editing = notification !== undefined;
+    const initial = (field: string) => String(notification?.payload[field] ?? "");
+    const [channel, setChannel] = useState<Channel>(notification?.channel ?? "email");
+    const [smsText, setSmsText] = useState(initial("text"));
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
 
@@ -40,7 +46,8 @@ export default function NewNotificationModal({onClose, onCreated}: Props) {
                     payload: {
                         title: String(form.get("title")),
                         body: String(form.get("body")),
-                        ...(url && {url}),
+                        // Al editar, un link vacío se manda como null para borrarlo
+                        ...(url ? {url} : editing && {url: null}),
                     },
                 };
             }
@@ -52,8 +59,9 @@ export default function NewNotificationModal({onClose, onCreated}: Props) {
         setError("");
         setLoading(true);
         try {
-            await createNotification(buildBody(new FormData(e.target)));
-            onCreated();
+            const body = buildBody(new FormData(e.target));
+            await (editing ? updateNotification(notification.id, body) : createNotification(body));
+            onSaved();
         } catch (err) {
             setError(err instanceof Error ? err.message : "Something went wrong");
         } finally {
@@ -64,7 +72,9 @@ export default function NewNotificationModal({onClose, onCreated}: Props) {
     return (
         <dialog ref={openOnMount} className="modal" onClose={onClose}>
             <div className="modal-box">
-                <h2 className="text-lg font-bold mb-2">New notification</h2>
+                <h2 className="text-lg font-bold mb-2">
+                    {editing ? `Edit notification #${notification.id}` : "New notification"}
+                </h2>
 
                 <div role="alert" className={`alert alert-error alert-soft ${error ? "" : "hidden"}`}>
                     <span>{error}</span>
@@ -77,6 +87,7 @@ export default function NewNotificationModal({onClose, onCreated}: Props) {
                             id="channel"
                             className="select w-full"
                             value={channel}
+                            disabled={editing}
                             onChange={(e) => setChannel(e.target.value as Channel)}
                         >
                             <option value="email">Email</option>
@@ -93,6 +104,7 @@ export default function NewNotificationModal({onClose, onCreated}: Props) {
                                     type={channel === "email" ? "email" : "tel"}
                                     className="input validator w-full"
                                     placeholder={channel === "email" ? "someone@example.com" : "+5491112345678"}
+                                    defaultValue={notification?.recipient ?? ""}
                                     required
                                 />
                             </>
@@ -101,10 +113,12 @@ export default function NewNotificationModal({onClose, onCreated}: Props) {
                         {channel === "email" && (
                             <>
                                 <label className="label" htmlFor="subject">Subject</label>
-                                <input id="subject" name="subject" className="input w-full" required/>
+                                <input id="subject" name="subject" className="input w-full"
+                                       defaultValue={initial("subject")} required/>
 
                                 <label className="label" htmlFor="plain_text">Message</label>
-                                <textarea id="plain_text" name="plain_text" className="textarea w-full" required/>
+                                <textarea id="plain_text" name="plain_text" className="textarea w-full"
+                                          defaultValue={initial("plain_text")} required/>
                             </>
                         )}
 
@@ -126,10 +140,12 @@ export default function NewNotificationModal({onClose, onCreated}: Props) {
                         {channel === "push" && (
                             <>
                                 <label className="label" htmlFor="title">Title</label>
-                                <input id="title" name="title" className="input w-full" required/>
+                                <input id="title" name="title" className="input w-full"
+                                       defaultValue={initial("title")} required/>
 
                                 <label className="label" htmlFor="body">Message</label>
-                                <textarea id="body" name="body" className="textarea w-full" required/>
+                                <textarea id="body" name="body" className="textarea w-full"
+                                          defaultValue={initial("body")} required/>
 
                                 <label className="label" htmlFor="url">Link (optional)</label>
                                 <input
@@ -138,6 +154,7 @@ export default function NewNotificationModal({onClose, onCreated}: Props) {
                                     type="url"
                                     className="input validator w-full"
                                     placeholder="https://..."
+                                    defaultValue={initial("url")}
                                 />
                                 <p className="label">Sent to every device where you enabled notifications.</p>
                             </>
@@ -150,7 +167,7 @@ export default function NewNotificationModal({onClose, onCreated}: Props) {
                         </button>
                         <button type="submit" className="btn btn-primary" disabled={loading}>
                             {loading && <span className="loading loading-spinner"></span>}
-                            Create
+                            {editing ? "Save" : "Create"}
                         </button>
                     </div>
                 </form>

@@ -123,6 +123,7 @@ class NotificationResponse(BaseModel):
     id: int
     user_id: int
     channel: Channel
+    recipient: str | None
     status: Status
     date_created: datetime
     date_sent: datetime | None

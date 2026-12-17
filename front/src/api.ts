@@ -7,6 +7,7 @@ export type Notification = {
     id: number;
     user_id: number;
     channel: Channel;
+    recipient: string | null;
     status: Status;
     date_created: string;
     date_sent: string | null;
@@ -17,7 +18,7 @@ export type Notification = {
 export type NotificationCreate =
     | { channel: "email"; recipient: string; payload: { subject: string; plain_text: string } }
     | { channel: "sms"; recipient: string; payload: { text: string } }
-    | { channel: "push"; payload: { title: string; body: string; url?: string } };
+    | { channel: "push"; payload: { title: string; body: string; url?: string | null } };
 
 export class UnauthorizedError extends Error {
 }
@@ -64,6 +65,15 @@ export function getNotifications() {
 
 export function createNotification(body: NotificationCreate) {
     return request<Notification>("/api/v1/notifications", {method: "POST", body: JSON.stringify(body)});
+}
+
+// El PATCH acepta el mismo body que el POST: se mandan todos los campos del formulario
+export function updateNotification(id: number, body: NotificationCreate) {
+    return request<Notification>(`/api/v1/notifications/${id}`, {method: "PATCH", body: JSON.stringify(body)});
+}
+
+export function retryNotification(id: number) {
+    return request<Notification>(`/api/v1/notifications/${id}/retry`, {method: "POST"});
 }
 
 export function getVapidPublicKey() {
