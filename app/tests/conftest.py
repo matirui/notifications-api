@@ -150,3 +150,9 @@ async def get_auth_header_from_new_user(client: AsyncClient):
         client,
     )
     return auth_bearer(await login_user(client))
+
+
+@pytest.fixture
+async def headers(client: AsyncClient) -> dict[str, str]:
+    """Auth header of a freshly registered user"""
+    return await get_auth_header_from_new_user(client)
