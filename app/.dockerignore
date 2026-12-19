@@ -1,0 +1,13 @@
+.env
+.env.*
+.venv
+__pycache__
+.pytest_cache
+.ruff_cache
+.coverage
+coverage.xml
+htmlcov
+tests
+docker-compose.yml
+init-test-db.sql
+.idea
