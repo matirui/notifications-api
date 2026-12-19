@@ -3,7 +3,8 @@
 A REST API to send notifications by email, SMS and web push, with a React front end.
 Each user registers, logs in with a JWT and manages only their own notifications.
 
-<!-- TODO: CI and coverage badges -->
+[![CI](https://github.com/matirui/thc/actions/workflows/ci.yml/badge.svg)](https://github.com/matirui/thc/actions/workflows/ci.yml)
+[![Coverage Status](https://coveralls.io/repos/github/matirui/thc/badge.svg?branch=main)](https://coveralls.io/github/matirui/thc?branch=main)
 
 ## Features
 
