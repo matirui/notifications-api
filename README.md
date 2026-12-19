@@ -184,4 +184,4 @@ Another user's notification returns `404`, not `403`, so the API doesn't reveal 
 - Lock a notification while it is sending, to avoid double sends.
 - Delete push subscriptions that the push service reports as expired (404/410), and avoid duplicates.
 - Show a message in the front end when the user denies push permission.
-- CI with coverage reporting.
+- Dependabot for the pinned GitHub Actions (weekly, grouped, with a cooldown and no auto-merge). Today they are updated by hand.
