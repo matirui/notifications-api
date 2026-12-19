@@ -11,10 +11,40 @@ jobs:
   backend:
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: thc
+          POSTGRES_PASSWORD: thc
+          POSTGRES_DB: thc_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DB_URL: postgresql+asyncpg://thc:thc@localhost:5432/thc
+      SECRET_KEY: ci-secret-key
+      TWILIO_ACCOUNT_SID: ACtest
+      TWILIO_AUTH_TOKEN: test
+      TWILIO_FROM_NUMBER: "+15005550006"
+      VAPID_PUBLIC_KEY: test
+      VAPID_PRIVATE_KEY: test
+
+    defaults:
+      run:
+        working-directory: app
+
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
 
       - name: Lint
         run: uv run ruff check .
-        working-directory: app
+
+      - name: Test
+        run: uv run pytest --cov --cov-report=term-missing
