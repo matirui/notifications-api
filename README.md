@@ -3,8 +3,8 @@
 A REST API to send notifications by email, SMS and web push, with a React front end.
 Each user registers, logs in with a JWT and manages only their own notifications.
 
-[![CI](https://github.com/matirui/thc/actions/workflows/ci.yml/badge.svg)](https://github.com/matirui/thc/actions/workflows/ci.yml)
-[![Coverage Status](https://coveralls.io/repos/github/matirui/thc/badge.svg?branch=main)](https://coveralls.io/github/matirui/thc?branch=main)
+[![CI](https://github.com/matirui/notifications-api/actions/workflows/ci.yml/badge.svg)](https://github.com/matirui/notifications-api/actions/workflows/ci.yml)
+[![Coverage Status](https://coveralls.io/repos/github/matirui/notifications-api/badge.svg?branch=main)](https://coveralls.io/github/matirui/notifications-api?branch=main)
 
 **Live demo:** https://thc-matias.duckdns.org (Swagger at [/docs](https://thc-matias.duckdns.org/docs)). It runs on demand, so it may be offline.
 
