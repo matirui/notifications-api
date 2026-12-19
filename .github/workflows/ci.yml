@@ -28,7 +28,7 @@ jobs:
 
     env:
       DB_URL: postgresql+asyncpg://thc:thc@localhost:5432/thc
-      SECRET_KEY: ci-secret-key
+      SECRET_KEY: ci-only-secret-key-not-used-anywhere-else
       TWILIO_ACCOUNT_SID: ACtest
       TWILIO_AUTH_TOKEN: test
       TWILIO_FROM_NUMBER: "+15005550006"
