@@ -42,13 +42,13 @@ Requires Docker with Compose, `openssl` and `envsubst` (part of gettext; on macO
 ./run.sh
 ```
 
-The first run creates `.env.prod` from `.env.prod.example`, with random secrets and a fresh VAPID key pair. Then it builds and starts the database, the API and Caddy.
+The first run creates `.env` from `.env.example`, with random secrets and a fresh VAPID key pair. Then it builds and starts the database, the API and Caddy.
 
 - App: https://localhost (Caddy uses a local certificate, so the browser shows a warning)
 - Swagger: https://localhost/docs
-- Stop: `docker compose -f compose.prod.yml --env-file .env.prod down`
+- Stop: `docker compose down`
 
-Push works out of the box. To really send email and SMS, fill the `MAIL_*` and `TWILIO_*` values in `.env.prod` and run `./run.sh` again.
+Push works out of the box. To really send email and SMS, fill the `MAIL_*` and `TWILIO_*` values in `.env` and run `./run.sh` again.
 
 To run the tests (requires Docker and [uv](https://docs.astral.sh/uv/)):
 
@@ -134,7 +134,7 @@ The tests run against the `thc_test` database. Each test runs inside a transacti
 
 ## Deployment
 
-The demo runs on a single AWS EC2 instance (t4g.small, Ubuntu, ARM) with `compose.prod.yml`:
+The demo runs on a single AWS EC2 instance (t4g.small, Ubuntu, ARM) with the same `compose.yml`:
 
 ```
 Internet ──HTTPS──> Caddy ─┬─ /api/v1, /docs, /redoc, /openapi.json ──> FastAPI ──> PostgreSQL
@@ -144,7 +144,7 @@ Internet ──HTTPS──> Caddy ─┬─ /api/v1, /docs, /redoc, /openapi.jso
 - Only Caddy publishes ports (80 and 443). The API and the database are reachable only inside the Compose network.
 - Caddy gets and renews the Let's Encrypt certificate for the DuckDNS domain.
 - The API runs as a non-root user and applies the Alembic migrations on start.
-- `.env.prod` lives only on the server.
+- Its environment file lives only on the server.
 
 To deploy the latest `main`:
 

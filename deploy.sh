@@ -8,7 +8,7 @@ ssh -i "$key" -o IdentitiesOnly=yes "ubuntu@$host" '
   set -e
   cd ~/thc
   git pull --ff-only
-  docker compose -f compose.prod.yml --env-file .env.prod up -d --build
+  ENV_FILE=.env.prod docker compose --env-file .env.prod up -d --build
   docker image prune -f
 '
 

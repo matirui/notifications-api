@@ -1,4 +1,4 @@
-name: thc-prod
+name: thc-app
 
 services:
   db:
@@ -18,7 +18,7 @@ services:
   api:
     build: ./app
     restart: unless-stopped
-    env_file: .env.prod
+    env_file: ${ENV_FILE:-.env}
     depends_on:
       db:
         condition: service_healthy
