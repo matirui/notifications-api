@@ -1,5 +1,6 @@
 {$DOMAIN} {
-	handle /api/v1/* {
+	@api path /api/v1/* /docs /docs/* /redoc /openapi.json
+	handle @api {
 		reverse_proxy api:8000
 	}
 
