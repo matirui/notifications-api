@@ -50,7 +50,7 @@ POSTGRES_DB=thc
 POSTGRES_USER=thc
 POSTGRES_PASSWORD=thc
 
-SECRET_KEY=<a long random string>
+SECRET_KEY=<a random string of at least 32 characters>
 
 MAIL_SERVER=<smtp host>
 MAIL_USERNAME=<smtp user>

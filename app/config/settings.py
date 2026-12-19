@@ -1,4 +1,4 @@
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -7,10 +7,11 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        hide_input_in_errors=True,
     )
     db_url: SecretStr
 
-    secret_key: SecretStr
+    secret_key: SecretStr = Field(min_length=32)
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
     password_min_length: int = 8
