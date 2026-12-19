@@ -11,14 +11,13 @@ Each user registers, logs in with a JWT and manages only their own notifications
 ## Features
 
 - **Users:** register, log in (OAuth2 password flow, JWT), update profile, change password, and reset a forgotten password by email.
-- **Notifications:** create, list, edit and delete. Each user sees only their own.
+- **Notifications:** create, list, edit, delete and retry. Each user sees only their own.
 - **Channels:**
   - **Email:** validates the recipient address and sends subject and text over SMTP.
   - **SMS:** validates an Argentine phone number (stored as E.164), limits the text to 160 characters and sends it with Twilio.
   - **Push:** sends title, body and an optional link to every browser the user subscribed (Web Push with VAPID keys).
-- **Status tracking:** every notification is `pending`, `delivered` or `failed`. A failed one keeps its error and can be edited and retried.
-- **Logging:** every send attempt and its result is logged.
-- **Front end:** login, registration, password reset, a table of notifications with edit and retry actions, and push subscription.
+- **Status tracking:** every notification is `pending`, `delivered` or `failed`, and every send attempt is logged.
+- **Front end:** React app for all of the above, including push subscription.
 
 ## Technology
 
@@ -50,7 +49,9 @@ The first run creates `.env` from `.env.example`, with random secrets and a fres
 
 Push works out of the box. To really send email and SMS, fill the `MAIL_*` and `TWILIO_*` values in `.env` and run `./run.sh` again.
 
-To run the tests (requires Docker and [uv](https://docs.astral.sh/uv/)):
+## Tests
+
+With Docker and [uv](https://docs.astral.sh/uv/):
 
 ```bash
 ./test.sh
@@ -58,79 +59,41 @@ To run the tests (requires Docker and [uv](https://docs.astral.sh/uv/)):
 
 It starts a throwaway PostgreSQL on port 5433, runs pytest with coverage and removes the container. Extra arguments go to pytest, for example `./test.sh -k login`.
 
+Each test runs inside a transaction that is rolled back at the end. Senders are replaced by a fake, so no email, SMS or push is sent.
+
 ## Development setup
 
-### Prerequisites
+Requires Docker with Compose, [uv](https://docs.astral.sh/uv/), and Node.js with npm.
 
-- Docker with Compose
-- [uv](https://docs.astral.sh/uv/)
-- Node.js and npm
-- An SMTP account, a Twilio account and a VAPID key pair, only to really deliver messages. Tests don't need them.
-
-### 1. Environment
-
-Create `app/.env`:
+Create `app/.env` with at least:
 
 ```dotenv
 DB_URL=postgresql+asyncpg://thc:thc@localhost:5432/thc
-
 POSTGRES_DB=thc
 POSTGRES_USER=thc
 POSTGRES_PASSWORD=thc
-
-SECRET_KEY=<a random string of at least 32 characters>
-
-MAIL_SERVER=<smtp host>
-MAIL_USERNAME=<smtp user>
-MAIL_PASSWORD=<smtp password>
-
+SECRET_KEY=<at least 32 random characters>
 TWILIO_ACCOUNT_SID=<sid>
 TWILIO_AUTH_TOKEN=<token>
 TWILIO_FROM_NUMBER=<twilio number>
-
 VAPID_PUBLIC_KEY=<public key>
 VAPID_PRIVATE_KEY=<private key>
 ```
 
-Optional variables, with their defaults, are in `app/config/settings.py`. For example, `FRONTEND_URL` is the base of the password reset link.
-
-### 2. Database
+The other variables and their defaults are in `app/config/settings.py`.
 
 ```bash
 cd app
-docker compose up -d
+docker compose up -d              # PostgreSQL, plus the thc_test database
 uv run alembic upgrade head
-```
+uv run fastapi dev main.py        # http://127.0.0.1:8000/docs
 
-On its first start, the container also creates the `thc_test` database used by the tests.
-
-### 3. API
-
-```bash
-cd app
-uv run fastapi dev main.py
-```
-
-The API runs on http://127.0.0.1:8000, with Swagger at http://127.0.0.1:8000/docs.
-
-### 4. Front end
-
-```bash
-cd front
+cd ../front
 npm install
-npm run dev
+npm run dev                       # http://localhost:5173, proxies /api/v1 to the API
 ```
 
-Vite serves the app on http://localhost:5173 and forwards `/api/v1` to the API.
-
-### Tests
-
-```bash
-cd app
-uv run pytest --cov
-```
-
-The tests run against the `thc_test` database. Each test runs inside a transaction that is rolled back at the end. Senders are replaced by a fake, so no email, SMS or push is sent.
+With the database up, `uv run pytest --cov` in `app/` runs the tests against `thc_test`.
 
 ## Deployment
 
@@ -141,18 +104,11 @@ Internet ──HTTPS──> Caddy ─┬─ /api/v1, /docs, /redoc, /openapi.jso
                            └─ everything else ──> built React app
 ```
 
-- Only Caddy publishes ports (80 and 443). The API and the database are reachable only inside the Compose network.
-- Caddy gets and renews the Let's Encrypt certificate for the DuckDNS domain.
-- The API runs as a non-root user and applies the Alembic migrations on start.
-- Its environment file lives only on the server.
+- Front end and API share one domain, so there is no CORS to configure and one Let's Encrypt certificate (for the DuckDNS domain) covers both.
+- Only Caddy publishes ports. The API (non-root, runs migrations on start) and the database are reachable only inside the Compose network.
+- PostgreSQL runs in a container instead of RDS: for a demo, a managed database would cost as much as the whole server. Its environment file lives only on the server.
 
-To deploy the latest `main`:
-
-```bash
-./deploy.sh
-```
-
-It connects over SSH, pulls `main`, rebuilds the changed images and restarts them. `DEPLOY_HOST` and `DEPLOY_KEY` override the default host and SSH key.
+`./deploy.sh` connects over SSH, pulls `main`, rebuilds the changed images and restarts them. `DEPLOY_HOST` and `DEPLOY_KEY` override the default host and SSH key.
 
 ## Technical decisions
 
@@ -181,38 +137,20 @@ Each channel has its own request schema, and Pydantic picks one by the `channel`
 
 The API saves the notification as `pending`, answers right away and sends it with FastAPI's `BackgroundTasks`. The task opens its own database session, because the request's session is already closed by then.
 
+It is also the only place that catches every exception: it logs it and marks the notification as `failed` with the error. One failing push device doesn't stop delivery to the others.
+
 A queue (Celery, RQ, etc.) would survive restarts and scale to several workers, but it adds a broker and a worker process. For this challenge, background tasks were enough.
-
-### Error boundary
-
-Senders raise errors or return a `SendResult`. The background task is the only place that catches every exception: it logs it and marks the notification as `failed` with the error message. One failing push device doesn't stop delivery to the user's other devices.
-
-### Status rules
-
-- A notification can be edited only while it is `pending` or `failed`. A delivered one is history.
-- Its channel can't change, because the payload belongs to the channel.
-- Only a `failed` notification can be retried. Otherwise the API returns `409 Conflict`.
-- Editing doesn't resend. To resend a failed notification after fixing it, call retry.
-
-### Partial updates
-
-`PATCH` merges the new payload into the stored one with `exclude_unset`. Fields the client didn't send are kept, and fields sent as `null` are cleared.
-
-### Enums stored as VARCHAR
-
-`channel` and `status` are Python enums stored as `VARCHAR` (`native_enum=False`) instead of PostgreSQL `ENUM` types. Adding a channel then needs no database migration.
-
-### Privacy
-
-Another user's notification returns `404`, not `403`, so the API doesn't reveal which ids exist. "Forgot password" answers the same whether or not the email is registered. Reset tokens are stored hashed and expire.
 
 ### CI
 
-GitHub Actions runs two jobs on every push and pull request. The backend job runs Ruff and pytest against a PostgreSQL service container, and uploads coverage to Coveralls. The frontend job runs ESLint, the TypeScript check and the production build. Every action is pinned to a commit SHA, and the workflow token is read-only.
+GitHub Actions runs two jobs on every push and pull request: Ruff and pytest against a PostgreSQL service container, with coverage sent to Coveralls; and ESLint plus the production build of the front end. Every action is pinned to a commit SHA, and the workflow token is read-only.
 
-### Single-server deployment
+### Other details
 
-Front end and API share one domain behind Caddy, so there is no CORS to configure and one certificate covers both. PostgreSQL runs in a container instead of RDS: for a demo, a managed database would cost as much as the whole server.
+- Only `pending` or `failed` notifications can be edited, and the channel can't change. Only a `failed` one can be retried (otherwise `409`); editing doesn't resend.
+- `PATCH` merges the payload with `exclude_unset`: fields not sent are kept, fields sent as `null` are cleared.
+- `channel` and `status` are stored as `VARCHAR`, not PostgreSQL `ENUM`, so a new channel needs no migration.
+- Another user's notification returns `404`, not `403`. "Forgot password" answers the same whether or not the email exists. Reset tokens are stored hashed and expire.
 
 ## Possible improvements
 
