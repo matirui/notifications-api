@@ -6,6 +6,8 @@ Each user registers, logs in with a JWT and manages only their own notifications
 [![CI](https://github.com/matirui/thc/actions/workflows/ci.yml/badge.svg)](https://github.com/matirui/thc/actions/workflows/ci.yml)
 [![Coverage Status](https://coveralls.io/repos/github/matirui/thc/badge.svg?branch=main)](https://coveralls.io/github/matirui/thc?branch=main)
 
+**Live demo:** https://thc-matias.duckdns.org (Swagger at [/docs](https://thc-matias.duckdns.org/docs)). It runs on demand, so it may be offline.
+
 ## Features
 
 - **Users:** register, log in (OAuth2 password flow, JWT), update profile, change password, and reset a forgotten password by email.
@@ -26,18 +28,44 @@ Each user registers, logs in with a JWT and manages only their own notifications
 | Database | PostgreSQL 18, SQLAlchemy 2 (async, asyncpg), Alembic |
 | Auth | JWT (PyJWT), Argon2 password hashing (pwdlib) |
 | Channels | aiosmtplib, Twilio, pywebpush |
-| Tests and lint | pytest, Ruff |
+| Tests and lint | pytest, pytest-cov, Ruff, ESLint |
 | Front end | React 19, TypeScript, Vite, Tailwind CSS 4, daisyUI 5 |
 | Tooling | uv, Docker Compose |
+| CI | GitHub Actions, Coveralls |
+| Deployment | AWS EC2, Caddy (HTTPS with Let's Encrypt), DuckDNS |
 
-## Prerequisites
+## Quick start
+
+Requires Docker with Compose, `openssl` and `envsubst` (part of gettext; on macOS, `brew install gettext`).
+
+```bash
+./run.sh
+```
+
+The first run creates `.env.prod` from `.env.prod.example`, with random secrets and a fresh VAPID key pair. Then it builds and starts the database, the API and Caddy.
+
+- App: https://localhost (Caddy uses a local certificate, so the browser shows a warning)
+- Swagger: https://localhost/docs
+- Stop: `docker compose -f compose.prod.yml --env-file .env.prod down`
+
+Push works out of the box. To really send email and SMS, fill the `MAIL_*` and `TWILIO_*` values in `.env.prod` and run `./run.sh` again.
+
+To run the tests (requires Docker and [uv](https://docs.astral.sh/uv/)):
+
+```bash
+./test.sh
+```
+
+It starts a throwaway PostgreSQL on port 5433, runs pytest with coverage and removes the container. Extra arguments go to pytest, for example `./test.sh -k login`.
+
+## Development setup
+
+### Prerequisites
 
 - Docker with Compose
 - [uv](https://docs.astral.sh/uv/)
 - Node.js and npm
 - An SMTP account, a Twilio account and a VAPID key pair, only to really deliver messages. Tests don't need them.
-
-## Installation
 
 ### 1. Environment
 
@@ -99,31 +127,32 @@ Vite serves the app on http://localhost:5173 and forwards `/api/v1` to the API.
 
 ```bash
 cd app
-uv run pytest
+uv run pytest --cov
 ```
 
 The tests run against the `thc_test` database. Each test runs inside a transaction that is rolled back at the end. Senders are replaced by a fake, so no email, SMS or push is sent.
 
-## Routes
+## Deployment
 
-All routes are under `/api/v1`. "Auth" means a `Bearer` token is required.
+The demo runs on a single AWS EC2 instance (t4g.small, Ubuntu, ARM) with `compose.prod.yml`:
 
-| Method | Route | Auth | Description |
-|---|---|---|---|
-| POST | `/users` | | Register |
-| POST | `/users/token` | | Log in, returns a JWT |
-| GET | `/users/me` | ✔ | Current user |
-| PATCH | `/users` | ✔ | Update the current user |
-| PATCH | `/users/me/change-password` | ✔ | Change password |
-| POST | `/users/forgot-password` | | Email a reset link |
-| POST | `/users/reset-password` | | Set a new password with the reset token |
-| GET | `/notifications` | ✔ | List my notifications |
-| POST | `/notifications` | ✔ | Create a notification and send it in the background |
-| PATCH | `/notifications/{id}` | ✔ | Edit a pending or failed notification |
-| DELETE | `/notifications/{id}` | ✔ | Delete a notification |
-| POST | `/notifications/{id}/retry` | ✔ | Resend a failed notification |
-| GET | `/notifications/vapid-public-key` | ✔ | Public key for push subscription |
-| POST | `/notifications/subscribe-to-push` | ✔ | Save a browser push subscription |
+```
+Internet ──HTTPS──> Caddy ─┬─ /api/v1, /docs, /redoc, /openapi.json ──> FastAPI ──> PostgreSQL
+                           └─ everything else ──> built React app
+```
+
+- Only Caddy publishes ports (80 and 443). The API and the database are reachable only inside the Compose network.
+- Caddy gets and renews the Let's Encrypt certificate for the DuckDNS domain.
+- The API runs as a non-root user and applies the Alembic migrations on start.
+- `.env.prod` lives only on the server.
+
+To deploy the latest `main`:
+
+```bash
+./deploy.sh
+```
+
+It connects over SSH, pulls `main`, rebuilds the changed images and restarts them. `DEPLOY_HOST` and `DEPLOY_KEY` override the default host and SSH key.
 
 ## Technical decisions
 
@@ -177,6 +206,14 @@ Senders raise errors or return a `SendResult`. The background task is the only p
 
 Another user's notification returns `404`, not `403`, so the API doesn't reveal which ids exist. "Forgot password" answers the same whether or not the email is registered. Reset tokens are stored hashed and expire.
 
+### CI
+
+GitHub Actions runs two jobs on every push and pull request. The backend job runs Ruff and pytest against a PostgreSQL service container, and uploads coverage to Coveralls. The frontend job runs ESLint, the TypeScript check and the production build. Every action is pinned to a commit SHA, and the workflow token is read-only.
+
+### Single-server deployment
+
+Front end and API share one domain behind Caddy, so there is no CORS to configure and one certificate covers both. PostgreSQL runs in a container instead of RDS: for a demo, a managed database would cost as much as the whole server.
+
 ## Possible improvements
 
 - Pagination on the notification list.
@@ -184,4 +221,6 @@ Another user's notification returns `404`, not `403`, so the API doesn't reveal 
 - Lock a notification while it is sending, to avoid double sends.
 - Delete push subscriptions that the push service reports as expired (404/410), and avoid duplicates.
 - Show a message in the front end when the user denies push permission.
+- Continuous deployment from GitHub Actions, with OIDC to AWS (no stored keys) and SSM Run Command (no open SSH port).
+- Managed database (RDS) with automatic backups.
 - Dependabot for the pinned GitHub Actions (weekly, grouped, with a cooldown and no auto-merge). Today they are updated by hand.
